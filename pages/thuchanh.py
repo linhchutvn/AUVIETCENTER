@@ -336,7 +336,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# 2. LOGIC AI (FAILOVER)
+# 2. LOGIC AI (ÉP BUỘC DEEP THINKING & CHỐNG TRƯỢT FLASH)
 # ==========================================
 ALL_KEYS = st.secrets["GEMINI_API_KEYS"]
 
@@ -346,94 +346,81 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
     keys_to_try = list(ALL_KEYS)
     random.shuffle(keys_to_try) 
     
-    model_priority = [
-        "gemini-3.1-pro-preview",
-        "gemini-3-flash-preview",  
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-        "gemini-1.5-pro", 
-        "gemini-1.5-flash"
+    # 🌟 DANH SÁCH MODEL CHUẨN ĐỂ ÉP SUY NGHĨ LÂU
+    models_to_try = [
+        "gemini-2.0-flash-thinking-exp-01-21", # 🥇 Vị vua Suy nghĩ: Chậm nhưng cực kỳ sắc bén
+        "gemini-3.0-pro",                      # 🥈 Đỉnh cao logic
+        "gemini-2.5-pro",                      
+        "gemini-2.5-flash"                     # 🛡️ Chốt chặn cuối cùng
     ]
     
-    last_error = ""
     status_msg = st.empty() 
 
     for index, current_key in enumerate(keys_to_try):
-        try:
-            # --- BƯỚC 1: Khởi tạo kết nối & Né chặn IP ---
-            if index > 0:
-                status_msg.warning(f"⏳ Luồng #{index} bận. Đang tối ưu kết nối, vui lòng đợi 3 giây...")
-                time.sleep(3) 
-            
-            client = genai.Client(api_key=current_key)
-            
-            # --- BƯỚC 2: Lấy danh sách model ---
-            raw_models = list(client.models.list())
-            available_models = [m.name.replace("models/", "") for m in raw_models]
-            
-            # --- BƯỚC 3: Tìm model tốt nhất ---
-            sel_model = None
-            for target in model_priority:
-                if target in available_models:
-                    sel_model = target
-                    break
-            
-            if not sel_model:
-                sel_model = "gemini-1.5-flash" 
+        client = genai.Client(api_key=current_key)
+        masked_key = f"****{current_key[-4:]}"
 
-            # --- BƯỚC 4: Hiển thị thông tin Debug ---
-            masked_key = f"****{current_key[-4:]}"
-            st.toast(f"⚡ Connected: {sel_model}", icon="🤖")
-            
-            with st.expander(f"🔌 Connection Details (Key #{index + 1})", expanded=False):
-                st.write(f"**Active Model:** `{sel_model}`")
-                st.write(f"**Active API Key:** `{masked_key}`")
-            
-            # --- BƯỚC 5: Chuẩn bị nội dung ---
-            content_parts = [image, prompt] if image else [prompt]
+        if index > 0:
+            status_msg.warning(f"⏳ Key #{index} đang bận. Đang đổi sang Key kết nối mới...")
+            time.sleep(2) 
+        
+        for sel_model in models_to_try:
+            try:
+                with st.expander(f"🔌 Trạng thái kết nối (Key #{index + 1})", expanded=False):
+                    st.write(f"**Đang thử Model:** `{sel_model}`")
+                    st.write(f"**API Key:** `{masked_key}`")
                 
-            # --- BƯỚC 6: Cấu hình cho Deep Thinking ---
-            config_args = {
-                "temperature": 0.4,
-                "top_p": 0.95,
-                "top_k": 64,
-                "max_output_tokens": 65536,
-            }
-            
-            # Nhận diện Model có khả năng suy nghĩ (Có chữ 'thinking' hoặc 'pro')
-            is_thinking_model = "thinking" in sel_model.lower() or "pro" in sel_model.lower()
-            
-            # Bật JSON Mode (Chỉ áp dụng cho các model không Thinking để tránh lỗi API)
-            if json_mode and not is_thinking_model:
-                config_args["response_mime_type"] = "application/json"
+                # 🌟 ÉP VIẾT NHÁP TRƯỚC KHI TRẢ JSON (SẼ KÉO DÀI THỜI GIAN SUY NGHĨ)
+                # Hàm clean_json của bạn sẽ tự động bỏ qua phần nháp này, rất an toàn!
+                forced_thought_prompt = prompt
+                if json_mode:
+                    forced_thought_prompt += "\n\n[LỆNH ÉP BUỘC]: Trước khi xuất ra block ```json, bạn BẮT BUỘC phải viết một đoạn <thought_process> dài ít nhất 500 chữ để nháp và phân tích từng bước một. Sau khi nghĩ xong mới được in ra JSON."
 
-            # Bật chế độ suy nghĩ với ngân sách 32,000 tokens
-            if is_thinking_model:
-                config_args["thinking_config"] = {"include_thoughts": True, "thinking_budget": 32000}
-
-            # --- BƯỚC 7: Thực hiện gọi API ---
-            status_msg.info(f"🚀 Processing data via Stream #{index + 1}...")
-            
-            response = client.models.generate_content(
-                model=sel_model,
-                contents=content_parts,
-                config=types.GenerateContentConfig(**config_args)
-            )
-            
-            status_msg.empty() 
-            return response, sel_model 
-            
-        except Exception as e:
-            last_error = str(e)
-            if "429" in last_error or "quota" in last_error.lower():
-                continue 
-            else:
-                st.warning(f"⚠️ Luồng #{index+1} gặp sự cố kỹ thuật. Đang chuyển luồng...")
-                continue
+                content_parts = [image, forced_thought_prompt] if image else [forced_thought_prompt]
+                    
+                config_args = {
+                    "temperature": 0.4,
+                    "top_p": 0.95,
+                    "max_output_tokens": 32000 if not json_mode else 65536, # Mở khóa Token siêu to khổng lồ
+                }
                 
+                # 🌟 CHỈ BẬT THINKING CONFIG CHO ĐÚNG MODEL THINKING (Tránh lỗi 400)
+                is_thinking_model = "thinking" in sel_model.lower()
+                
+                if json_mode and not is_thinking_model:
+                    config_args["response_mime_type"] = "application/json"
+
+                if is_thinking_model:
+                    config_args["thinking_config"] = {"include_thoughts": True, "thinking_budget": 16000}
+
+                # Giao diện thông báo câu giờ
+                if is_thinking_model or "pro" in sel_model:
+                    status_msg.info(f"🧘‍♂️ AI Giám khảo ({sel_model}) đang 'tọa thiền' suy nghĩ sâu (Sẽ mất 20 - 45 giây)...")
+                else:
+                    status_msg.info(f"🚀 Đang xử lý bằng AI ({sel_model})...")
+                
+                # Gọi API
+                response = client.models.generate_content(
+                    model=sel_model,
+                    contents=content_parts,
+                    config=types.GenerateContentConfig(**config_args)
+                )
+                
+                st.toast(f"⚡ Phân tích thành công bằng: {sel_model}", icon="✅")
+                status_msg.empty() 
+                return response, sel_model 
+                
+            except Exception as e:
+                error_str = str(e).lower()
+                # Tự động trượt model nếu lỗi
+                if any(err in error_str for err in ["429", "quota", "400", "403", "404", "500", "503"]):
+                    st.toast(f"Trượt model {sel_model} do lỗi mạng...", icon="⚠️")
+                    continue 
+                else:
+                    continue
+                    
     status_msg.empty()
-    st.error(f"❌ Tất cả {len(keys_to_try)} luồng kết nối đều thất bại. Vui lòng thử lại sau 1 phút.")
+    st.error(f"❌ Hệ thống AI đang quá tải. Vui lòng thử lại sau 1 phút.")
     return None, None
 # ==========================================
 # 3. PROMPT KHỦNG (NGUYÊN BẢN TỪ APP CHẤM ĐIỂM)
