@@ -368,10 +368,19 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
             
             client = genai.Client(api_key=current_key)
             
-            # --- BƯỚC 2 & 3: ÉP DÙNG MODEL PRO BỎ QUA KIỂM TRA ---
-            # Không dùng client.models.list() vì Google hay ẩn bản Preview
-            # Cứ ép hệ thống gọi thẳng tên model xịn nhất!
-            sel_model = "gemini-3.1-pro-preview" 
+            # --- BƯỚC 2: Lấy danh sách model ---
+            raw_models = list(client.models.list())
+            available_models = [m.name.replace("models/", "") for m in raw_models]
+            
+            # --- BƯỚC 3: Tìm model tốt nhất ---
+            sel_model = None
+            for target in model_priority:
+                if target in available_models:
+                    sel_model = target
+                    break
+            
+            if not sel_model:
+                sel_model = "gemini-1.5-flash" 
 
             # --- BƯỚC 4: Hiển thị thông tin Debug ---
             masked_key = f"****{current_key[-4:]}"
