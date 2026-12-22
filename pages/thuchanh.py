@@ -1030,6 +1030,12 @@ if st.session_state.step == 1:
             with st.spinner("🧠 The examiner is analysing the visual data and providing step-by-step guidance on how to write the answer..."):
                     # Prompt Tutor Vạn Năng: Tự động thích ứng theo từng dạng bài
                     prompt_guide = """
+                    [LỆNH TỐI CAO - BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT]:
+                    1. BẠN BẮT BUỘC PHẢI IN RA TOÀN BỘ CẤU TRÚC HTML CÓ TRONG PROMPT NÀY.
+                    2. TUYỆT ĐỐI KHÔNG ĐƯỢC XÓA BỎ BẤT KỲ THẺ <details>, <summary>, <ul>, <li>, <div>, HOẶC CÁC "KHỐI 1", "KHỐI 2" MÀ TÔI ĐÃ THIẾT KẾ.
+                    3. BẠN KHÔNG ĐƯỢC NHẢY CÓC! Nếu bạn chỉ in ra phần "KẾT QUẢ BODY" mà bỏ qua các bước phân tích (Step-by-step), BẠN SẼ BỊ PHẠT NẶNG.
+                    4. Hãy copy y nguyên template HTML bên dưới, và chỉ điền nội dung của bạn vào những vị trí có dấu ngoặc vuông [...].
+                    
                     Bạn là một Siêu Giáo viên IELTS Writing (Band 9.0). Nhiệm vụ của bạn là phân tích hình ảnh đầu vào và viết hướng dẫn thực hành chi tiết.
                     **YÊU CẦU ĐẶC BIỆT (CHẾ ĐỘ PHÂN TÍCH KỸ):** Bạn không cần phải trả lời nhanh. Hãy dành thời gian "suy nghĩ" để phân tích thật sâu và chi tiết (Step-by-step Analysis).
                     # STRICT OUTPUT RULES (BẮT BUỘC TUÂN THỦ):
