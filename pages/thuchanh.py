@@ -341,14 +341,14 @@ st.markdown("""
 ALL_KEYS = st.secrets["GEMINI_API_KEYS"]
 
 def generate_content_with_failover(prompt, image=None, json_mode=False):
-    import time  # Đảm bảo đã import time
+    import time  
     
     keys_to_try = list(ALL_KEYS)
     random.shuffle(keys_to_try) 
     
     model_priority = [
-        "gemini-3-flash-preview",        
         "gemini-3.1-pro-preview",
+        "gemini-3-flash-preview",  
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
         "gemini-2.0-flash",
@@ -357,7 +357,6 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
     ]
     
     last_error = ""
-    # 💡 BỔ SUNG: Khởi tạo vùng thông báo để không bị lỗi NameError
     status_msg = st.empty() 
 
     for index, current_key in enumerate(keys_to_try):
@@ -394,22 +393,26 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
             # --- BƯỚC 5: Chuẩn bị nội dung ---
             content_parts = [image, prompt] if image else [prompt]
                 
-            # --- BƯỚC 6: Cấu hình ---
+            # --- BƯỚC 6: Cấu hình cho Deep Thinking ---
             config_args = {
-                "temperature": 0.3,
+                "temperature": 0.4,
                 "top_p": 0.95,
                 "top_k": 64,
-                "max_output_tokens": 32000,
+                "max_output_tokens": 65536,
             }
             
-            if json_mode and "thinking" not in sel_model.lower():
+            # Nhận diện Model có khả năng suy nghĩ (Có chữ 'thinking' hoặc 'pro')
+            is_thinking_model = "thinking" in sel_model.lower() or "pro" in sel_model.lower()
+            
+            # Bật JSON Mode (Chỉ áp dụng cho các model không Thinking để tránh lỗi API)
+            if json_mode and not is_thinking_model:
                 config_args["response_mime_type"] = "application/json"
 
-            if "thinking" in sel_model.lower():
+            # Bật chế độ suy nghĩ với ngân sách 32,000 tokens
+            if is_thinking_model:
                 config_args["thinking_config"] = {"include_thoughts": True, "thinking_budget": 32000}
 
             # --- BƯỚC 7: Thực hiện gọi API ---
-            # Xóa thông báo chờ trước khi gọi AI
             status_msg.info(f"🚀 Processing data via Stream #{index + 1}...")
             
             response = client.models.generate_content(
@@ -418,7 +421,7 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
                 config=types.GenerateContentConfig(**config_args)
             )
             
-            status_msg.empty() # Thành công thì xóa thông báo
+            status_msg.empty() 
             return response, sel_model 
             
         except Exception as e:
@@ -432,7 +435,6 @@ def generate_content_with_failover(prompt, image=None, json_mode=False):
     status_msg.empty()
     st.error(f"❌ Tất cả {len(keys_to_try)} luồng kết nối đều thất bại. Vui lòng thử lại sau 1 phút.")
     return None, None
-
 # ==========================================
 # 3. PROMPT KHỦNG (NGUYÊN BẢN TỪ APP CHẤM ĐIỂM)
 # ==========================================
