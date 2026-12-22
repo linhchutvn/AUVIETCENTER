@@ -2417,17 +2417,24 @@ if st.session_state.step == 1:
                     # =================================================================
                     *(Tự động điều chỉnh hướng dẫn phù hợp với đặc thù từng dạng).*
 
-                    **YÊU CẦU TRÌNH BÀY:**
-                    - Dùng thẻ HTML `<ul>`, `<li>`, `<b>`, `<i>`, `<code style='color:#d63384'>` để highlight.
-                    - Giải thích ngắn gọn, dễ hiểu.
+                    # =================================================================
+                    # 🚨 LỆNH RÀNG BUỘC KẾT QUẢ OUTPUT (BẮT BUỘC TUÂN THỦ 100%) 🚨
+                    # =================================================================
+                    TÔI CẤM BẠN TÓM TẮT. ĐÂY LÀ BÀI TOÁN COPY-PASTE.
+                    Đoạn HTML tôi cung cấp ở trên KHÔNG PHẢI LÀ TÀI LIỆU THAM KHẢO. Nó chính là BẢN MẪU GỐC (TEMPLATE) mà bạn PHẢI IN RA.
+                    
+                    Trong cấu trúc JSON trả về dưới đây, giá trị của các trường (ví dụ "intro_guide") PHẢI CHỨA Y NGUYÊN 100% các khối HTML mà tôi đã cung cấp (bao gồm toàn bộ các thẻ <ul>, <li>, <details>, <summary>, <div>, các "Khối 1", "Khối 2").
+                    Nhiệm vụ duy nhất của bạn là LÀM ĐẦY (Fill-in-the-blanks) phần đáp án tiếng Anh vào các vị trí ngoặc vuông [...] bên trong lớp vỏ HTML đó.
+                    Nếu bạn tự ý cắt xén, bỏ bớt các thẻ HTML chức năng, hoặc nhảy cóc thẳng đến phần "KẾT QUẢ", bạn sẽ phá hỏng toàn bộ giao diện App của tôi.
+                    Lưu ý: Dùng dấu nháy đơn (') cho các thuộc tính HTML (ví dụ: style='color:red') để không làm hỏng cú pháp JSON.
 
                     **JSON OUTPUT FORMAT:**
                     {
                         "task_type": "Tên loại bài (Ví dụ: Static Pie Charts)",
-                        "intro_guide": "HTML string...",
-                        "overview_guide": "HTML string...",
-                        "body1_guide": "HTML string...",
-                        "body2_guide": "HTML string..."
+                        "intro_guide": "Bắt đầu bằng <ul>... COPY PASTE Y HỆT toàn bộ khối HTML của phần Intro ở trên, không được bỏ thẻ nào, chỉ điền đáp án của bạn vào chỗ trống.",
+                        "overview_guide": "Bắt đầu bằng <ul>... COPY PASTE Y HỆT toàn bộ khối HTML của phần Overview ở trên, không được bỏ thẻ nào, chỉ điền đáp án của bạn vào chỗ trống.",
+                        "body1_guide": "Bắt đầu bằng <ul>... COPY PASTE Y HỆT toàn bộ khối HTML của phần Body 1 ở trên, không được bỏ thẻ nào, chỉ điền đáp án của bạn vào chỗ trống.",
+                        "body2_guide": "Bắt đầu bằng <ul>... COPY PASTE Y HỆT toàn bộ khối HTML của phần Body 2 ở trên, không được bỏ thẻ nào, chỉ điền đáp án của bạn vào chỗ trống."
                     }
                     """
                     
